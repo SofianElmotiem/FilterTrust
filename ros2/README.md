@@ -9,8 +9,10 @@ navigation stack? Plans and outcomes: [`docs/experiment_log.md`](../docs/experim
 
 <p align="center"><img src="../docs/media/demo_ros2.gif" width="560" alt="Two runs in the depot: with Nav2's zones the robot drives through the passage; with zones widened by the covariance Nav2 gives up"></p>
 
-A 30-second clip of one recorded run per condition, from the Gazebo overhead camera and RViz:
-[`docs/media/gazebo_demo.mp4`](../docs/media/gazebo_demo.mp4) (made with `record_demo3.sh`; illustration only).
+<p align="center"><img src="../docs/media/gazebo_demo.gif" width="720" alt="Animation: the TurtleBot 4 in Gazebo, then RViz views of a run with Nav2's keep-out zones as mapped and one with the zones widened by the covariance."></p>
+
+One recorded run per condition, from the Gazebo overhead camera and RViz (made with `record_demo3.sh`; illustration
+only; [full-quality MP4](../docs/media/gazebo_demo.mp4)).
 
 The logged runs are in `data/results.tar.xz` (`results/ros2/{A,B,C,D}`, one folder per condition:
 A Nav2's zones, B widened, C widened with an overconfident filter, D widened with an overconfident filter and

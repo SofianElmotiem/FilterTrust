@@ -55,12 +55,12 @@ Negative results are reported as they are.
   Where caution costs, PPO trained for 2M steps still ignores the covariance; in the one setting where it pays,
   the policies did not learn the task (35.9% success).
 - **The planner's result did not transfer to ROS 2 / Nav2.** With keep-out zones widened by the covariance,
-  Nav2 gave up rather than detour. See [ros2/](ros2/README.md) and the 30-second clip below.
+  Nav2 gave up rather than detour. See [ros2/](ros2/README.md) and the clip below.
 
 <p align="center"><img src="docs/media/pilot2.png" width="640" alt="Return difference between the covariance planner and the fixed-margin planner in 16 task settings with 95% intervals: one setting above zero, three below, twelve including zero."></p>
 
-<p align="center"><a href="docs/media/gazebo_demo.mp4"><img src="docs/media/gazebo_demo.jpg" width="720" alt="Video still: two RViz views of the depot. Left, Nav2's keep-out zones as mapped and the robot in the narrow passage; right, the zones widened by the filter's uncertainty and the robot stopped before the passage. Click to play the clip."></a><br>
-<sub>TurtleBot 4 in Gazebo with Nav2 and the <code>robot_localization</code> EKF (click to play, 30 s). Left: Nav2's keep-out zones as mapped; right: widened by three standard deviations of the filter's position uncertainty. One recorded run per side, for illustration; the counted runs are in the <a href="docs/experiment_log.md">experiment log</a>.</sub></p>
+<p align="center"><img src="docs/media/gazebo_demo.gif" width="760" alt="Animation: a TurtleBot 4 driving through Nav2's depot world in Gazebo, then two RViz views of the same task. Left, Nav2's keep-out zones as mapped: the robot takes the narrow passage. Right, the zones widened by the filter's uncertainty: the passage closes and Nav2 gives up."><br>
+<sub>TurtleBot 4 in Gazebo with Nav2 and the <code>robot_localization</code> EKF (32 s; <a href="docs/media/gazebo_demo.mp4">full-quality MP4</a>). Left: Nav2's keep-out zones as mapped; right: widened by three standard deviations of the filter's position uncertainty. One recorded run per side, for illustration; the counted runs are in the <a href="docs/experiment_log.md">experiment log</a>.</sub></p>
 
 ## How it works
 
