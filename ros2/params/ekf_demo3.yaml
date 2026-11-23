@@ -1,0 +1,26 @@
+# robot_localization EKF for the FilterTrust 'filter lies' demo (demo 3).
+# One EKF in the map frame fuses noisy wheel odometry twist (/odom_noisy) with absolute position
+# fixes (/fix) and publishes map -> odom. Gazebo's diff drive publishes odom -> base_link.
+# process_noise_covariance is set by the launch file: the robot_localization default diagonal
+# times q_scale^2 (filter mis-tuning, as in the 2D study). Measurement covariances come with the
+# messages and are scaled in sensors_node.py.
+ekf_filter_node:
+  ros__parameters:
+    use_sim_time: true
+    frequency: 30.0
+    sensor_timeout: 0.5
+    two_d_mode: true
+    publish_tf: true
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_link
+    world_frame: map
+    odom0: /odom_noisy
+    #             x      y      z      roll   pitch  yaw    vx     vy     vz     vroll  vpitch vyaw   ax     ay     az
+    odom0_config: [false, false, false, false, false, false, true,  true,  false, false, false, true,  false, false, false]
+    odom0_differential: false
+    pose0: /fix
+    pose0_config: [true,  true,  false, false, false, false, false, false, false, false, false, false, false, false, false]
+    pose0_differential: false
+    # Start at the spawn pose in the map frame (7.1, 7.68, yaw 0), small initial uncertainty.
+    initial_state: [7.1, 7.68, 0.0,  0.0, 0.0, 0.0,  0.0, 0.0, 0.0,  0.0, 0.0, 0.0,  0.0, 0.0, 0.0]
