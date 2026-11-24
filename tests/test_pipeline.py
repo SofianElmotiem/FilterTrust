@@ -90,3 +90,33 @@ def test_parse_overrides_types_and_errors():
     assert isinstance(got["max_steps"], int)
     with pytest.raises(SystemExit):
         mod.parse_overrides(["no_such_field=1"])
+
+
+def test_curriculum_switches_settings_mid_training(tmp_path):
+    """Curriculum of 2026-11-23: phase 1 trains with env_overrides, phase 2 adds phase2_overrides; the saved
+    settings (used by evaluation) are the final ones."""
+    from src.agents.train import env_config
+    from src.eval.evaluate import load_run
+    cfg = TrainConfig(variant="mean", seed=0, total_steps=512, level=8, n_envs=2, n_steps=128, batch_size=64,
+                      n_epochs=1, env_overrides={"reward_keepout": -10.0, "gate_shadow_prob": 0.9},
+                      phase2_at=256, phase2_overrides={"reward_keepout": -50.0})
+    assert env_config(cfg, final=False).reward_keepout == -10.0
+    assert env_config(cfg).reward_keepout == -50.0 and env_config(cfg).gate_shadow_prob == 0.9
+    run = train(cfg, tmp_path)
+    _, meta = load_run(run)
+    assert meta["env"]["reward_keepout"] == -50.0
+    assert 256 <= meta["phase2_switched_at"] < 512
+
+
+def test_phase_switch_changes_every_training_env():
+    from src.agents.train import PhaseSwitch, make_model, make_vec_env
+    cfg = TrainConfig(variant="mean", seed=0, level=8, n_envs=2, n_steps=128, batch_size=64, n_epochs=1,
+                      env_overrides={"reward_keepout": -10.0})
+    venv = make_vec_env(cfg)
+    model = make_model(cfg, venv)
+    cb = PhaseSwitch(1, {"reward_keepout": -50.0})
+    cb.init_callback(model)
+    model.num_timesteps = 1          # on_step reads the step count from the model
+    cb.on_step()
+    assert [e.unwrapped.cfg.reward_keepout for e in venv.venv.envs] == [-50.0, -50.0]
+    assert [e.unwrapped.cfg.gate_shadow_prob for e in venv.venv.envs] == [0.5, 0.5]

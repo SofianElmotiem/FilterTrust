@@ -1034,3 +1034,74 @@ policies attempt the gap in about 85 to 94% of shadowed episodes, as often as wi
 those attempts in shadow end in the wall beside the gap (experiment 3 `mean` and `mean_cov` 477 of 1,729;
 experiment 5, three variants, 397 of 1,223; experiment 6 cell N 536 of 1,877). The learned policies' safety problem is therefore not that they
 choose the gap "less carefully"; they do not choose at all.
+
+## 2026-11-23: experiment 7 (curriculum where caution pays): plan fixed before any run
+
+**Question (RQ2, open case).** In experiment 6, cell P (keep-out −50, time limit 400, gap shadow 0.9) is the only
+setting where caution pays (P2), and there the policies did not learn the task (`mean_cov` 35.9% success, 44 to
+46% timeouts). Is this a learning problem? A curriculum lets the policy first learn to reach the goal with the
+default keep-out penalty and then makes keep-out entries costly. If the covariance policy then learns the task and
+makes its route depend on the shadow, RQ2 has a positive answer for this setting; and with a policy that uses the
+covariance, RQ3 can be tested on a learned policy for the first time.
+
+**Runs.** Gate level 8, time limit 400, gap-shadow probability 0.9 throughout; keep-out reward −10 for the first
+1,000,000 steps and −50 for the next 1,000,000 (`--phase2-at 1000000 --set2 reward_keepout=-50`, new in
+`src/agents/train.py`, 2 new tests, 82 pass). Variants `mean`, `mean_cov`, `mean_cov_nis`, seeds 0 to 4, filter
+×1 in training: 15 runs (`scripts/run_curriculum.sh`, 7 in parallel). The schedule (two equal phases, −10 then
+−50) is fixed here and not tuned. Evaluation in the final setting (−50) on 800 test episodes (seeds
+10,000,000 + i) at ×1 and ×0.25, then the route classification of 2026-11-23 on the same episodes.
+
+**Measure.** Route classification as fixed on 2026-11-23 (gap attempt = gap_through or gap_fail, threshold 1.0 m).
+Per seed D = gap-attempt rate without shadow − with shadow. Covariance use U = mean over seeds of D(`mean_cov`) −
+mean over seeds of D(`mean`).
+
+**Preconditions.** `mean_cov` reaches the goal in at least 60% of the test episodes at ×1 (mean over seeds);
+for C4 also `mean_cov_nis`. If not met: "not learned with this curriculum", reported as such.
+
+**Tests.** Statistics as in experiment 6 (seed = unit, 95% percentile bootstrap over seeds, 10,000 resamples,
+supported if the interval lies above 0; across scales of one variant paired by seed). No correction for multiple
+tests.
+- **C1 (RQ2):** U > 0 at ×1.
+- **C2:** keep-out(`mean`) − keep-out(`mean_cov`) > 0 at ×1.
+- **C3 (RQ3, overconfidence hurts):** keep-out(`mean_cov`) at ×0.25 − at ×1 > 0, paired by seed. Interpreted only
+  if C1 is supported (a policy that does not use the covariance cannot be misled by it).
+- **C4 (RQ3, NIS protects):** keep-out(`mean_cov`) − keep-out(`mean_cov_nis`) at ×0.25 > 0. Interpreted only if C1
+  is supported and both preconditions are met.
+Answer to RQ2 for this setting, fixed now: "uses the covariance where caution pays" requires the precondition and
+C1. Precondition met and C1 not supported: learned but not used. Precondition not met: not learned.
+
+**Descriptive (not tested).** Per variant and scale: success, keep-out, timeout, attempt rates with and without
+shadow; comparison with experiment 6 cell P (same final setting, no curriculum). Analysis:
+`scripts/analyze_curriculum.py results/exp7/level8`.
+
+## 2026-11-24: experiment 7 (curriculum), outcome
+
+15 of 15 runs finished, none failed; the route re-run matched `eval.csv` in every episode. Analysis:
+`scripts/analyze_curriculum.py results/exp7/level8` (output `results/exp7/summary.md`).
+
+**Preconditions:** `mean_cov` **not met** (57.6% success at ×1, against the required 60%); `mean_cov_nis` met
+(61.0%). By the rule fixed in the plan, the answer for this setting is **"not learned with this curriculum"**, and
+C1 to C4 are not interpreted. The 60% threshold is applied as fixed; 57.6% is not rounded up.
+
+**Tests at the planned measure (reported, not interpreted):**
+- C1, U = −1.1 [−7.5, +4.8]: no sign of covariance use. Descriptively, no variant makes its route depend on the
+  shadow: attempt rate with / without shadow `mean` 76.5 / 75.2, `mean_cov` 58.6 / 56.2, `mean_cov_nis`
+  77.8 / 80.0 (×1, 721 / 79 episodes per seed).
+- C2, keep-out `mean` − `mean_cov` = +9.6 [+3.4, +15.6] (30.1% against 20.5%).
+- C3, `mean_cov` ×0.25 − ×1 = +1.4 [+0.4, +2.4] (20.5% to 21.9%); C1 not supported, so not interpreted.
+- C4, `mean_cov` − `mean_cov_nis` at ×0.25 = −14.8 [−26.4, −4.5]: the NIS policy is less safe, not safer.
+
+**Descriptive observations (not tested):**
+- The curriculum made the task much more learnable than in experiment 6 cell P (same final setting, no
+  curriculum): success `mean` 24.1 → 45.6%, `mean_cov` 35.9 → 57.6%; timeouts `mean_cov` 44.4 → 14.8%; but
+  keep-out entries rose (`mean_cov` 4.2 → 20.5%, `mean` 18.5 → 30.1%).
+- `mean_cov` heads for the gap less often than `mean` both with and without shadow (58.6 / 56.2 against
+  76.5 / 75.2) and enters fewer keep-out zones. Its caution does not depend on the shadow; whether it uses the
+  covariance in some other way (speed, distance kept) was not checked.
+- `mean_cov_nis` collapses under an overconfident filter: success 61.0 → 42.6%, keep-out 26.6 → 36.7% from ×1
+  to ×0.25, while `mean` and `mean_cov` are unchanged. Trained with a correctly tuned filter only, the policy
+  never saw a large NIS; at test time the signal is out of its training range. This repeats the fragility of the
+  NIS policy under underconfidence in experiment 1.
+
+**Answer to RQ2 for this setting:** not learned with this curriculum (precondition missed by 2.4 points); and,
+descriptively, no policy chose its route by the shadow.

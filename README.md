@@ -54,6 +54,13 @@ Negative results are reported as they are.
   caution paid in one, cost return in three and was undecided in twelve, including the default setting.
   Where caution costs, PPO trained for 2M steps still ignores the covariance; in the one setting where it pays,
   the policies did not learn the task (35.9% success).
+- **A curriculum made that setting learnable, but not the covariance useful to PPO.** Training first with the
+  default keep-out penalty and then with the high one raised the covariance policy's success to 57.6%, still short
+  of the 60% the plan required. No policy chose its route by the shadow: the covariance policy heads for the gap in
+  58.6% of shadowed and 56.2% of unshadowed episodes. It is more cautious everywhere, not where it is uncertain.
+- **Given to a policy as an input, the consistency signal is a risk.** The policy that also sees the NIS, trained
+  with a correctly tuned filter, collapses under an overconfident one: success falls from 61.0% to 42.6% and
+  keep-out entries rise from 26.6% to 36.7%, while the other policies do not change.
 - **The planner's result did not transfer to ROS 2 / Nav2.** With keep-out zones widened by the covariance,
   Nav2 gave up rather than detour. See [ros2/](ros2/README.md) and the clip below.
 
@@ -100,7 +107,7 @@ git clone https://github.com/SofianElmotiem/FilterTrust.git && cd FilterTrust
 python3 -m venv .venv
 .venv/bin/pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0+cpu
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m pytest          # 80 unit tests
+.venv/bin/python -m pytest          # 82 unit tests
 ```
 
 If a ROS 2 installation is sourced in the shell, run Python as `env -u PYTHONPATH .venv/bin/python` so that
@@ -118,8 +125,8 @@ $PY scripts/evaluate.py results/runs/level4/mean_cov/seed0 --episodes 200
 ## Reproducing the results
 
 The raw per-episode results of every run are in `data/results.tar.xz` (12 MB), for experiment 5 in
-`data/results_exp5.tar.xz` (2 MB), and for the pilots, experiment 6 and the route classification in
-`data/results_exp6.tar.xz` (5 MB), so all analyses and figures can be re-created without training:
+`data/results_exp5.tar.xz` (2 MB), for the pilots, experiment 6 and the route classification in
+`data/results_exp6.tar.xz` (5 MB), and for experiment 7 in `data/results_exp7.tar.xz` (3 MB), so all analyses and figures can be re-created without training:
 
 ```bash
 for a in data/results*.tar.xz; do tar -xJf $a; done      # creates results/
@@ -136,12 +143,13 @@ for a in data/results*.tar.xz; do tar -xJf $a; done      # creates results/
 | pilot P1: task settings for learned policies | `$PY scripts/analyze_pilot.py results/pilot` | `scripts/run_pilot.sh` (32 runs) |
 | pilot P2: does caution pay? (planners) | `$PY scripts/pilot_planner_return.py --analyze-only > results/pilot2/summary.md`, figure: `$PY scripts/fig_pilot2.py` | `$PY scripts/pilot_planner_return.py` (about 35 min) |
 | 6. where caution costs and where it pays, 2M steps | `$PY scripts/analyze_exp6.py results/exp6` | `scripts/run_exp6.sh` (20 runs) |
+| 7. curriculum where caution pays, 2M steps | `$PY scripts/analyze_curriculum.py results/exp7/level8` | `scripts/run_curriculum.sh` (15 runs) |
 | route classification (re-analysis) | `$PY scripts/analyze_routes.py` | `$PY scripts/eval_routes.py` (needs the trained models, which are not included) |
 | ROS 2 / Nav2 check | `$PY scripts/analyze_demo3.py results/ros2/{A,B,C,D}`, `$PY scripts/test_demo3.py results/ros2` | [ros2/README.md](ros2/README.md) |
 | figures and animations | `$PY scripts/make_figures.py --out figures`, `scripts/make_demo_gif.py`, `scripts/make_ros_gif.py` | |
 
 Each run trains for 500k steps on one CPU thread, about 9 minutes per run with six runs in parallel on a
-4-core laptop; experiments 5 and 6 train for 2M steps, about 3.5 hours for the 15 runs of experiment 5 with seven in parallel. Everything is seeded. The ROS 2 figure and animation need Nav2's depot maps installed.
+4-core laptop; experiments 5 to 7 train for 2M steps, about 3.5 hours for the 15 runs of experiment 5 with seven in parallel. Everything is seeded. The ROS 2 figure and animation need Nav2's depot maps installed.
 
 ## Repository layout
 
@@ -151,7 +159,7 @@ scripts/        training, evaluation, analysis, figures
 tests/          unit tests for the EKF, the environment, the planner and the pipeline
 ros2/           ROS 2 / Gazebo / Nav2 transfer check
 docs/           experiment log with every plan and outcome; related work; media for this README
-data/           raw per-episode results of every run (three archives; trained models are not included)
+data/           raw per-episode results of every run (four archives; trained models are not included)
 ```
 
 ## License

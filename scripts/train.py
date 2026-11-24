@@ -3,6 +3,7 @@
     env -u PYTHONPATH .venv/bin/python scripts/train.py --variant mean_cov --seed 0 --steps 500000
     env -u PYTHONPATH .venv/bin/python scripts/train.py --variant raw --seed 0 --rand   # filter randomization
     ... --level 8 --set reward_keepout=-50 --set max_steps=800      # override environment settings
+    ... --level 8 --set reward_keepout=-10 --phase2-at 1000000 --set2 reward_keepout=-50   # two-phase curriculum
 """
 
 import argparse
@@ -40,8 +41,14 @@ if __name__ == "__main__":
     p.add_argument("--out", default=str(ROOT / "results" / "runs"))
     p.add_argument("--set", action="append", default=[], metavar="FIELD=VALUE",
                    help="override a NavConfig field of the level, e.g. reward_keepout=-50 (repeatable)")
+    p.add_argument("--phase2-at", type=int, default=0, help="curriculum: step at which the --set2 overrides start")
+    p.add_argument("--set2", action="append", default=[], metavar="FIELD=VALUE",
+                   help="curriculum: overrides applied on top of --set from --phase2-at on (repeatable)")
     a = p.parse_args()
+    if bool(a.phase2_at) != bool(a.set2):
+        raise SystemExit("--phase2-at and --set2 go together")
     out = train(TrainConfig(variant=a.variant, seed=a.seed, total_steps=a.steps, level=a.level,
-                            filter_randomization=a.rand, env_overrides=parse_overrides(a.set)),
+                            filter_randomization=a.rand, env_overrides=parse_overrides(a.set),
+                            phase2_at=a.phase2_at, phase2_overrides=parse_overrides(a.set2)),
                 Path(a.out))
     print(out)
