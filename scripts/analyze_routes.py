@@ -80,9 +80,9 @@ def describe(name, rows):
 
 
 def main():
-    # the post hoc re-analysis covers experiments 1 to 6; experiment 7 planned the route classification itself
-    # and is analysed by scripts/analyze_curriculum.py
-    files = [f for f in ROOT.glob("results/**/routes_*.csv") if "exp7" not in f.parts and "audit" not in f.parts]
+    # the post hoc re-analysis covers experiments 1 to 6; experiments 7 and 8 planned the route classification
+    # themselves and are analysed by scripts/analyze_curriculum.py and scripts/analyze_nis_rand.py
+    files = [f for f in ROOT.glob("results/**/routes_*.csv") if not {"exp7", "exp8", "audit"} & set(f.parts)]
     cl = list(csv.DictReader((ROOT / "results/classical/routes_test.csv").open()))
     allrows = [r for f in files for r in csv.DictReader(f.open())]
     print("# Route re-analysis (post hoc)\n")

@@ -1105,3 +1105,65 @@ C1 to C4 are not interpreted. The 60% threshold is applied as fixed; 57.6% is no
 
 **Answer to RQ2 for this setting:** not learned with this curriculum (precondition missed by 2.4 points); and,
 descriptively, no policy chose its route by the shadow.
+
+## 2026-11-24: experiment 8 (NIS policy with randomized mis-tuning): plan fixed before any run
+
+**Question (RQ3).** In experiment 7 the policy that sees the NIS (`mean_cov_nis`), trained with a correctly tuned
+filter only, collapsed under an overconfident filter (success 61.0 → 42.6%, keep-out 26.6 → 36.7%, ×1 → ×0.25),
+while `mean` and `mean_cov` did not change. The explanation offered was that it never saw large NIS values in
+training. If so, training with randomly mis-tuned filters should remove the collapse. This is a test of that one
+explanation, not of covariance use (no policy in experiment 7 used the covariance for route choice).
+
+**Runs.** Exactly experiment 7's setting, curriculum and evaluation (`scripts/run_curriculum.sh`), with filter
+randomization added: variant `mean_cov_nis --rand` (q and r scales drawn independently and log-uniformly from
+[0.25, 4] in every training episode, as in experiment 1), seeds 0 to 4, 2,000,000 steps, keep-out −10 then −50
+after 1,000,000, time limit 400, gap shadow 0.9. Evaluation on the same 800 test episodes at ×1 and ×0.25, then
+the route classification. `scripts/run_nis_rand.sh` (5 runs). Comparison groups are experiment 7's
+`mean_cov_nis` and `mean_cov` runs, unchanged.
+
+**Precondition.** `mean_cov_nis_rand` reaches the goal in at least 60% of the test episodes at ×1 (mean over
+seeds). If not met: "not learned with randomized training", reported as such.
+
+**Tests.** Seed = unit; between groups difference of means over seeds, 95% percentile bootstrap resampling seeds
+within each group, 10,000 resamples; supported if the interval lies above 0. No correction for multiple tests.
+- **R1:** keep-out(`mean_cov_nis`) − keep-out(`mean_cov_nis_rand`) at ×0.25 > 0.
+- **R2:** success drop from ×1 to ×0.25, per seed, `mean_cov_nis` − `mean_cov_nis_rand` > 0.
+Answer fixed now: "randomized training removes the fragility" requires the precondition, R1 and R2. Precondition
+met but R1 or R2 not supported: "fragility not shown to be removed". Precondition not met: "not learned with
+randomized training".
+
+**Descriptive (not tested).** Success, keep-out, timeout and gap-attempt rates per group and scale; per group the
+×1 − ×0.25 change of success and keep-out with a paired interval; keep-out at ×0.25 of `mean_cov_nis_rand` against
+`mean_cov`. Analysis: `scripts/analyze_nis_rand.py results/exp7/level8 results/exp8/level8`.
+
+**Caveat fixed now.** The comparison group was trained in experiment 7, not alongside; code and settings are
+identical except `--rand`. A different robustness result at ×4 (underconfidence, experiment 1) is not tested
+here; only ×1 and ×0.25 are evaluated, as in experiment 7.
+
+## 2026-11-24: experiment 8 (NIS policy with randomized mis-tuning), outcome
+
+5 of 5 runs finished, none failed; the route re-run matched `eval.csv` in every episode. Analysis:
+`scripts/analyze_nis_rand.py results/exp7/level8 results/exp8/level8` (output `results/exp8/summary.md`).
+
+**Precondition not met:** `mean_cov_nis_rand` reaches the goal in 55.8% of the test episodes at ×1 (required 60%;
+seeds 42.1 to 62.1%). By the rule fixed in the plan the answer is **"not learned with randomized training"**.
+
+**Tests, reported as planned:**
+- R1, keep-out at ×0.25, `mean_cov_nis` − `mean_cov_nis_rand` = +5.8 [−4.0, +16.7]: not supported (36.7% against
+  31.0%).
+- R2, success drop ×1 − ×0.25, `mean_cov_nis` − `mean_cov_nis_rand` = +14.8 [+4.2, +27.8]: supported.
+
+**Descriptive observations (not tested):**
+- The sensitivity to overconfidence is largely gone: from ×1 to ×0.25 `mean_cov_nis_rand` loses 3.6 points of
+  success [+2.1, +5.8] and its keep-out rate does not rise (30.7 → 31.0%), against 18.4 points and 26.6 → 36.7%
+  for `mean_cov_nis`.
+- But its level is worse at ×1: success 55.8% against 61.0%, keep-out 30.7% against 26.6%. Under the overconfident
+  filter it is therefore not clearly safer than `mean_cov_nis` (R1), and it enters keep-out zones more often than
+  `mean_cov` (+9.1 [+3.8, +15.2] at ×0.25).
+- It heads for the gap more often than any experiment 7 policy (87.0 / 86.1% with / without shadow at ×1), again
+  without regard to the shadow.
+
+**Reading.** Randomized training removed the collapse, consistent with the explanation that the ×1-trained
+policy failed on NIS values it never saw; but it did so by making the policy insensitive to the filter's tuning at
+a lower level of performance, not by making it safe under overconfidence. The planned answer stands: not learned
+with randomized training.
